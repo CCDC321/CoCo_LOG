@@ -1,0 +1,7 @@
+id=coco_log
+name=CoCo_LOG 全场景诊断日志
+version=v2.2.3
+versionCode=8
+author=CoCo
+description=低功耗常驻记录操作时间线、告警/错误、崩溃/ANR、内核异常与卡顿冻结现场；限容量自动清理、断流退避防死循环；日志目录 /sdcard/CoCo_LOG。支持 Magisk 模块卡片动作按钮一键整合压缩日志到 /sdcard，以及 KernelSU WebUI 查看抓取统计与导出。
+updateJson=https://raw.githubusercontent.com/CCDC321/CoCo_LOG/main/update.json
