@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CoCo_LOG 全场景诊断日志</title>
+<style>
+:root{
+  --bg:#0f1115;--card:#171a21;--card2:#1d212b;--text:#eef1f6;--muted:#98a2b3;--line:#2a3040;
+  --accent:#5aa9ff;--accent2:#7de2b0;--warn:#ffcc66;--bad:#ff7b7b;--chip:#222938;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#f3f5f9;--card:#fff;--card2:#f7f9fc;--text:#18202c;--muted:#5f6b7a;--line:#dfe5ef;
+    --accent:#1677ff;--accent2:#129b6b;--warn:#a66a00;--bad:#d33;--chip:#eef3fa;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{padding:14px 12px 28px;max-width:720px;margin:0 auto}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}
+.title{font-size:19px;font-weight:760;letter-spacing:.2px}
+.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  background:var(--chip);font-size:12px;color:var(--muted);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--accent2);box-shadow:0 0 0 3px rgba(125,226,176,.14)}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;
+  box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.card h2{font-size:13px;color:var(--muted);font-weight:650;margin:0 0 10px;letter-spacing:.3px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.kv .item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
+.kv .k{font-size:11px;color:var(--muted);margin-bottom:4px}
+.kv .v{font-size:17px;font-weight:720;line-height:1.15;overflow-wrap:anywhere}
+.kv .v small{font-size:11px;color:var(--muted);font-weight:500;margin-left:3px}
+.bar{height:8px;background:var(--card2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .35s}
+.meta{font-size:12px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}
+.meta b{color:var(--text);font-weight:600}
+pre.box{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin:8px 0 0;
+  font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);max-height:180px;overflow:auto}
+.btn{appearance:none;border:0;border-radius:12px;padding:13px 16px;font-size:14px;font-weight:700;
+  background:linear-gradient(135deg,var(--accent),#3f8cff);color:#fff;width:100%;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 16px rgba(56,132,255,.24)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn.sec{width:auto;padding:9px 13px;font-size:12px;font-weight:650;background:var(--chip);color:var(--text);
+  box-shadow:none;border:1px solid var(--line)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:9px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 10px}
+.stat .n{font-size:16px;font-weight:720}
+.stat .l{font-size:11px;color:var(--muted);margin-top:2px}
+.last{font-size:12px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.path{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;overflow-wrap:anywhere}
+.foot{font-size:11px;color:var(--muted);text-align:center;line-height:1.6;padding:2px 6px}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="title">CoCo_LOG 全场景诊断日志</div>
+      <div class="sub" id="ver">版本读取中…</div>
+    </div>
+    <span class="pill"><span class="dot" id="dot"></span><span id="aliveText">读取中</span></span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div style="font-size:15px;font-weight:700">一键整合压缩当前日志</div>
+        <div class="meta" style="margin-top:4px">输出到存储根目录：<span class="path">/sdcard/年月日_时分秒_诊断日志.tar.gz</span><br>最快档 gzip，不影响常驻抓取。</div>
+      </div>
+    </div>
+    <div style="margin-top:12px"><button class="btn" id="exportBtn">整合压缩当前日志</button></div>
+    <div class="actions">
+      <button class="btn sec" id="refreshBtn">刷新统计</button>
+      <button class="btn sec" id="openHint">导出说明</button>
+    </div>
+    <div class="hint" id="exportStatus">点击上方按钮即可把 /sdcard/CoCo_LOG 当前已抓到的内容整理成压缩包。</div>
+    <pre class="box" id="exportResult" style="display:none"></pre>
+  </div>
+
+  <div class="card">
+    <h2>当前抓取概况</h2>
+    <div class="row">
+      <div class="meta">总占用 <b id="totalMb">--</b> / 约 126 MB 预算</div>
+      <div class="meta">文件 <b id="fileCount">--</b> 个</div>
+    </div>
+    <div class="bar"><i id="capBar"></i></div>
+    <div class="kv">
+      <div class="item"><div class="k">操作时间线（行）</div><div class="v" id="s_timeline">--</div></div>
+      <div class="item"><div class="k">错误/警告日志（行）</div><div class="v" id="s_errors">--</div></div>
+      <div class="item"><div class="k">高价值异常（行）</div><div class="v" id="s_critical">--</div></div>
+      <div class="item"><div class="k">崩溃原始日志（行）</div><div class="v" id="s_crash">--</div></div>
+      <div class="item"><div class="k">内核异常（行）</div><div class="v" id="s_kernel">--</div></div>
+      <div class="item"><div class="k">守护流存活</div><div class="v" id="s_streams">--</div></div>
+    </div>
+    <div class="hint" id="uptimeLine">up·-- | boot·--</div>
+  </div>
+
+  <div class="card">
+    <h2>已抓到的关键事件</h2>
+    <div class="stats" id="eventStats"></div>
+    <div class="hint">统计来自当前 /sdcard/CoCo_LOG 文件；仅展示数量与最后一条异常摘要，详细原文在日志目录里。</div>
+  </div>
+
+  <div class="card">
+    <h2>最近一条异常摘要</h2>
+    <pre class="box" id="lastIssue">暂无</pre>
+  </div>
+
+  <div class="card">
+    <h2>最近一次导出</h2>
+    <div class="last" id="lastExport">还没有导出记录。</div>
+  </div>
+
+  <div class="foot">
+    Magisk 用户请在模块卡片点击「动作 / Action」按钮执行同样的一键压缩；<br>
+    本页面运行于 KernelSU 管理器的模块 WebUI 中。
+  </div>
+
+<script type="module">
+
+const MOD = '/data/adb/modules/coco_log';
+const $ = id => document.getElementById(id);
+let stats = {};
+let busy = false;
+
+function esc(s){ return String(s ?? ''); }
+function num(v){ const n = Number(v); return Number.isFinite(n) ? n : 0; }
+function fmtInt(v){ return num(v).toLocaleString('zh-CN'); }
+
+function parseKV(text){
+  const out = {};
+  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const i = raw.indexOf('=');
+    if (i <= 0) continue;
+    out[raw.slice(0, i)] = raw.slice(i + 1);
+  }
+  return out;
+}
+
+function ksuExec(cmd){
+  return new Promise((resolve, reject) => {
+    const bridge = window.ksu || window.kernelsu;
+    if (!bridge || typeof bridge.exec !== 'function') {
+      reject(new Error('未检测到 KSU WebUI 注入接口（window.ksu.exec）'));
+      return;
+    }
+    let settled = false;
+    const finish = (fn, value) => { if (settled) return; settled = true; clearTimeout(timer); fn(value); };
+    const timer = setTimeout(() => finish(reject, new Error('KSU 命令执行超时（10s）')), 10000);
+    try {
+      // 旧版 KernelSU WebUI 注入的是回调式 exec(cmd, options, callback)（3 参）；
+      // 新版可能是 Promise 式 exec(cmd, options)（1~2 参），两种都兼容。
+      if (bridge.exec.length >= 3) {
+        bridge.exec(cmd, '{}', (res) => finish(resolve, res));
+      } else {
+        const ret = bridge.exec.length >= 2 ? bridge.exec(cmd, '{}') : bridge.exec(cmd);
+        if (ret && typeof ret.then === 'function') {
+          ret.then(res => finish(resolve, res), err => finish(reject, err));
+        } else if (ret && typeof ret === 'object') {
+          finish(resolve, ret);
+        } else {
+          finish(reject, new Error('KSU 接口返回为空（可能是新版异步写法不兼容）'));
+        }
+      }
+    } catch (e) { finish(reject, e); }
+  });
+}
+
+async function run(cmd){
+  const r = await ksuExec(cmd);
+  return { errno: r && typeof r.errno === 'number' ? r.errno : 0,
+           stdout: r && r.stdout ? r.stdout : '', stderr: r && r.stderr ? r.stderr : '' };
+}
+
+function statCard(label, id){
+  return `<div class="stat"><div class="n" id="${id}">--</div><div class="l">${label}</div></div>`;
+}
+
+function buildEventCards(){
+  const defs = [
+    ['进程启动', 'e_proc_start'], ['Activity 启动', 'e_activity'],
+    ['亮灭屏/锁屏事件', 'e_screen'], ['ADB 命令', 'e_adb'],
+    ['进程被杀/低内存', 'e_proc_kill'], ['ANR 事件', 'e_anr'],
+    ['AVC 权限拒绝', 'e_avc'], ['崩溃特征命中', 'e_crash_events'],
+    ['ANR 原始记录', 'e_anr_files'], ['冻结现场快照', 'e_freeze_files'],
+    ['开机现场快照', 'e_boot_files'], ['日志文件总数', 'e_files']
+  ];
+  $('eventStats').innerHTML = defs.map(d => statCard(d[0], d[1])).join('');
+}
+
+function render(){
+  const s = stats;
+  $('ver').textContent = `版本 ${s.version || '--'} · 更新 ${s.updated || '--'}`;
+  const alive = num(s.streams_alive), total = num(s.streams_total) || 9;
+  $('dot').className = 'dot ' + (alive >= total ? 'ok' : (alive > 0 ? 'warn' : 'bad'));
+  $('aliveText').textContent = `守护 ${alive}/${total} 流存活`;
+
+  const kb = num(s.total_kb);
+  $('totalMb').textContent = (kb / 1024).toFixed(1) + ' MB';
+  $('fileCount').textContent = fmtInt(s.files);
+  $('capBar').style.width = Math.min(100, kb / (126 * 1024) * 100).toFixed(1) + '%';
+
+  $('s_timeline').textContent = fmtInt(s.timeline_lines);
+  $('s_errors').textContent = fmtInt(s.errors_lines);
+  $('s_critical').textContent = fmtInt(s.critical_lines);
+  $('s_crash').textContent = fmtInt(s.crash_lines);
+  $('s_kernel').textContent = fmtInt(s.kernel_lines);
+  $('s_streams').textContent = `${alive}/${total}`;
+  $('uptimeLine').textContent = `运行 ${s.uptime || '--'} | boot_id ${s.boot_id || '--'} | 日志源 ${s.base_public || '/sdcard/CoCo_LOG'}`;
+
+  $('e_proc_start').textContent = fmtInt(s.proc_start);
+  $('e_activity').textContent = fmtInt(s.activity_launch);
+  $('e_screen').textContent = fmtInt(s.screen_events);
+  $('e_adb').textContent = fmtInt(s.adb_commands);
+  $('e_proc_kill').textContent = fmtInt(s.proc_kill);
+  $('e_anr').textContent = fmtInt(s.anr_events);
+  $('e_avc').textContent = fmtInt(s.avc_denied);
+  $('e_crash_events').textContent = fmtInt(s.crash_events);
+  $('e_anr_files').textContent = fmtInt(s.anr_files);
+  $('e_freeze_files').textContent = fmtInt(s.freeze_files);
+  $('e_boot_files').textContent = fmtInt(s.boot_files);
+  $('e_files').textContent = fmtInt(s.files);
+
+  $('lastIssue').textContent = s.last_issue || '暂无异常摘要';
+  if (s.export_path) {
+    $('lastExport').innerHTML =
+      `时间：${esc(s.export_time || '--')}<br>` +
+      `文件：<span class="path">${esc(s.export_path)}</span><br>` +
+      `大小：${(num(s.export_size_kb) / 1024).toFixed(2)} MB (${fmtInt(s.export_size_kb)} KB) · 条目 ${fmtInt(s.export_files)}` +
+      (s.export_ok === '0' && s.export_msg ? `<br><span style="color:var(--bad)">上次失败：${esc(s.export_msg)}</span>` : '');
+  } else {
+    $('lastExport').textContent = '还没有导出记录。';
+  }
+}
+
+async function refresh(){
+  try {
+    const r = await run(`sh ${MOD}/CoCo_LOG_stats.sh`);
+    if (r.errno !== 0 && !r.stdout.trim()) {
+      $('exportStatus').textContent = '读取统计失败：' + (r.stderr || '脚本不存在或没有 root 权限');
+      return;
+    }
+    stats = parseKV(r.stdout);
+    render();
+  } catch (e) {
+    $('exportStatus').textContent = '读取统计异常：' + (e && e.message ? e.message : e);
+  }
+}
+
+async function doExport(){
+  if (busy) return;
+  busy = true;
+  const btn = $('exportBtn');
+  btn.disabled = true;
+  btn.textContent = '正在整理压缩，请稍候…';
+  $('exportStatus').textContent = '正在复制快照并用最快档压缩当前 /sdcard/CoCo_LOG，期间请勿退出页面…';
+  $('exportResult').style.display = 'none';
+  try {
+    const r = await run(`sh ${MOD}/CoCo_LOG_export.sh`);
+    const out = (r.stdout || '') + (r.stderr ? '\n' + r.stderr : '');
+    $('exportResult').style.display = 'block';
+    $('exportResult').textContent = out.trim() || (r.errno === 0 ? '导出完成' : '导出失败（无输出）');
+    await refresh();
+    if (r.errno === 0 && stats.export_ok === '1') {
+      $('exportStatus').textContent = `导出完成：${stats.export_path}`;
+    } else if (stats.export_ok === '0') {
+      $('exportStatus').textContent = '导出失败：' + (stats.export_msg || '请查看下方输出');
+    } else {
+      $('exportStatus').textContent = r.errno === 0 ? '导出脚本已结束，请查看下方输出。' : '导出脚本返回错误 rc=' + r.errno;
+    }
+  } catch (e) {
+    $('exportStatus').textContent = '导出异常：' + (e && e.message ? e.message : e);
+  } finally {
+    busy = false;
+    btn.disabled = false;
+    btn.textContent = '整合压缩当前日志';
+  }
+}
+
+buildEventCards();
+$('refreshBtn').addEventListener('click', refresh);
+$('exportBtn').addEventListener('click', doExport);
+$('openHint').addEventListener('click', () => {
+  $('exportStatus').textContent = '压缩包放在 /sdcard 根目录，文件名以年月日_时分秒开头，后接「诊断日志.tar.gz」；里面包含当前全部日志、README、status 和导出时的统计摘要。';
+});
+refresh();
+setInterval(() => { if (!document.hidden && !busy) refresh(); }, 30000);
+</script>
+</body>
+</html>
