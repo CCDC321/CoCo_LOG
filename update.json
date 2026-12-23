@@ -1,0 +1,6 @@
+{
+  "version": "v2.2.3",
+  "versionCode": 8,
+  "zipUrl": "https://github.com/CCDC321/CoCo_LOG/releases/download/v2.2.3/CoCo_LOG-v2.2.3.zip",
+  "changelog": "v2.2.3：开源到 GitHub CCDC321/CoCo_LOG；module.prop 增加 updateJson，可在 KernelSU/Magisk 模块卡片检查更新并直接下载安装；日志记录功能与 v2.2.2 一致。"
+}
